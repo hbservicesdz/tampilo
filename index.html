@@ -289,7 +289,7 @@ function vJoin(sid){
  const s=shopCache[sid];
  if(!s){getShop(sid).then(x=>{if(x)render();else{route=null;toast('⚠️',L('المحل ما كانش','Commerce introuvable'),'');render()}});return`<div class="card empty"><i>✦</i>${L('شوية برك…','Chargement…')}</div>`}
  if(myCards.some(c=>c.sid===sid)){route={v:'card',id:sid};return vCard(sid)}
- let h=`<div class="card" style="text-align:center"><div class="mut">📷 ${L('سكانيت QR تاع','Vous avez scanné le QR de')}</div><h2 style="margin:4px 0 12px">${esc(s.name)}</h2>${cardHTML(s,0)}<div class="mut" style="margin-top:12px">${ruleTxt(s)} · ${s.goal} tampons = ${esc(rw(s))}</div></div>`;
+ let h=`<div class="card" style="text-align:center"><div class="mut">📷 ${L('سكانيت QR تاع','Vous avez scanné le QR de')}</div><h2 style="margin:4px 0 12px">${esc(s.name)}</h2>${cardHTML(s,0)}<div class="mut" style="margin-top:12px">${ruleTxt(s)} · <bdi>${s.goal} tampons = ${esc(rw(s))}</bdi></div></div>`;
  if(me)h+=`<div class="card"><button class="btn gold" onclick="joinBtn(this,'${sid}')">✓ ${L('خوذ الكارطة','Recevoir ma carte')}</button><div class="mut" style="text-align:center;margin-top:8px">${esc(me.name)} · <span dir="ltr">${fmtPhone(me.phone)}</span></div></div>`;
  else h+=`<div class="card"><h2>✍️ ${L('خوذ الكارطة تاعك','Recevez votre carte')}</h2>${regForm('✓ '+L('خوذ الكارطة','Recevoir ma carte'),`(b=>register(b,'${sid}'))`)}<div style="height:8px"></div><button class="btn sec" onclick="go({v:'login'})">${L('عندي حساب من قبل','J’ai déjà un compte')}</button></div>`;
  return h;
@@ -535,7 +535,7 @@ function vSettings(){
  const s=shop;window.edit={emoji:s.emoji,color:s.color,goal:s.goal,reward:s.reward,perDA:s.perDA||0};const left=Math.ceil((ms(s.until)-Date.now())/DAY);
  return`${subBanner()}<div class="card"><h2>🖨️ ${L('الـ QR تاع المحل','QR du commerce')}</h2><div class="mut">${L('طبعو وحطّو في الكاسة. الزبون يسكاني ويدخل.','Imprimez-le et posez-le à la caisse.')}</div>
  <div class="poster" style="background:${grad(s.color)};margin-top:12px"><div style="font-size:30px">${esc(s.emoji)}</div><div style="font-weight:900;font-size:20px">${esc(s.name)}</div><div style="opacity:.85;font-size:13px">${L('سكاني وخوذ كارطة الوفاء','Scannez et recevez votre carte fidélité')}</div>
- <div class="qr" data-qr="${esc(joinUrl(s.id))}"></div><div style="font-size:13px">🎁 ${s.goal} tampons = ${esc(rw(s))}</div><div style="opacity:.7;font-size:11px;margin-top:6px">✦ Tampilo</div></div>
+ <div class="qr" data-qr="${esc(joinUrl(s.id))}"></div><div style="font-size:13px"><bdi>🎁 ${s.goal} tampons = ${esc(rw(s))}</bdi></div><div style="opacity:.7;font-size:11px;margin-top:6px">✦ Tampilo</div></div>
  <div style="height:10px"></div><button class="btn gold" onclick="poster(this)">⬇️ ${L('حمّل الأفيش (صورة)','Télécharger l’affiche')}</button>
  <div class="mut" style="margin-top:8px;word-break:break-all" dir="ltr">${esc(joinUrl(s.id))}</div></div>
  <div class="card"><h2>🔢 ${L('كود المحل','Code du commerce')}</h2><div class="mut">${L('قولو للزبون باش يزيد tampon وحدو من التيليفون. بدّلو كل يوم ولّا كل سمانة.','Donnez-le au client pour qu’il ajoute un tampon. Changez-le souvent.')}</div>
