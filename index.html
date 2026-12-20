@@ -500,10 +500,11 @@ window.scanQR=async()=>{
  const tick=async()=>{if(!scanOn)return;let txt='';
   try{if(v.readyState>=2){if(det){const r=await det.detect(v);if(r[0])txt=r[0].rawValue}else{c.width=v.videoWidth;c.height=v.videoHeight;x.drawImage(v,0,0);const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(r)txt=r.data}}}catch(e){}
   if(txt.startsWith('TP:')){const id=txt.slice(3);stopScan();navigator.vibrate?.(80);closeSheet();
-   if(shop.perDA){openSheet(`<div class="grab"></div><h2>${esc(cname(cards[id]))}</h2><label class="lbl">${L('مبلغ الشرية (دج)','Montant (DA)')}</label><input class="inp" id="stAmt2" inputmode="numeric" dir="ltr"><div style="height:12px"></div><button class="btn" onclick="(async b=>{const n=Math.floor((+this.previousElementSibling.previousElementSibling.value||0)/${shop.perDA});if(n<1)return;busy(b,true);try{await addStamps('${id}',n,'');closeSheet()}catch(e){busy(b,false);toast('⚠️','',err(e))}})(this)">✓ ${L('أكّد','Valider')}</button>`)}
+   if(shop.perDA){openSheet(`<div class="grab"></div><h2>${esc(cname(cards[id]))}</h2><label class="lbl">${L('مبلغ الشرية (دج)','Montant (DA)')}</label><input class="inp" id="stAmt2" inputmode="numeric" dir="ltr"><div style="height:12px"></div><button class="btn" onclick="scanAmt(this,'${id}')">✓ ${L('أكّد','Valider')}</button>`)}
    else{try{await addStamps(id,1,'')}catch(e){toast('⚠️',L('ما تزادش','Échec'),err(e))}}return}
   setTimeout(tick,180)};tick();
 };
+window.scanAmt=async(b,id)=>{const n=Math.floor((+clean($('#stAmt2').value))/shop.perDA);if(n<1)return toast('⚠️',L('المبلغ قليل','Montant insuffisant'),L(`على الأقل ${shop.perDA} دج`,`Minimum ${shop.perDA} DA`));busy(b,true);try{await addStamps(id,n,'');closeSheet()}catch(e){busy(b,false);toast('⚠️',L('ما تزادش','Échec'),err(e))}};
 window.redeem=async id=>{const s=shop;try{await fx.updateDoc(D(`shops/${s.id}/cards/${id}`),{stamps:fx.increment(-s.goal),rewards:fx.increment(1),last:fx.serverTimestamp()});fx.addDoc(fx.collection(fs,`shops/${s.id}/log`),{cid:id,type:'reward',n:0,via:'shop',ts:fx.serverTimestamp()}).catch(()=>{});closeSheet();toast('🎁',L('الهدية تسلّمت','Cadeau remis'),L('الكارطة رجعت 0','Carte remise à 0'))}catch(e){toast('⚠️',L('ما تسجّلش','Échec'),err(e))}};
 function vClients(){
  const s=shop,q=cq.trim().toLowerCase(),all=Object.values(cards);
