@@ -333,7 +333,7 @@ window.walletSheet=async sid=>{
   if(!r.ok)throw new Error(r.error);
   openSheet(`<div class="grab"></div><h2>🟢 Google Wallet</h2><div class="mut" style="margin-bottom:12px">${L('الكارطة تدخل للـ Wallet تاع التيليفون، وتتبدّل وحدها كي تزيد tampon.','La carte entre dans votre Wallet et se met à jour à chaque tampon.')}</div>
   <a class="gbtn" href="${esc(r.url)}" target="_blank" rel="noopener" onclick="setTimeout(closeSheet,500)">🟢 ${L('زيدها لـ Google Wallet','Ajouter à Google Wallet')}</a>`);
- }catch(e){openSheet(`<div class="grab"></div><h2>🟢 Google Wallet</h2><div class="mut">${e.message==='wallet-not-set'?L('Google Wallet مازال ما تفعّلش في Tampilo.','Google Wallet n’est pas encore activé.'):L('ما قدرناش نحضّرو الكارطة، عاود من بعد.','Impossible pour le moment, réessayez.')}</div><div style="height:12px"></div><button class="btn" onclick="closeSheet()">OK</button>`)}
+ }catch(e){openSheet(`<div class="grab"></div><h2>🟢 Google Wallet</h2><div class="mut">${e.message==='wallet-not-set'?L('Google Wallet مازال ما تفعّلش في Tampilo.','Google Wallet n’est pas encore activé.'):L('ما قدرناش نحضّرو الكارطة، عاود من بعد.','Impossible pour le moment, réessayez.')}<div style="font-size:11px;margin-top:8px;word-break:break-all" dir="ltr">${esc(e.message)}</div></div><div style="height:12px"></div><button class="btn" onclick="closeSheet()">OK</button>`)}
 };
 const walletSync=cidX=>{if(!CFG.pushUrl||!user)return;user.getIdToken().then(t=>fetch(CFG.pushUrl,{method:'POST',body:JSON.stringify({action:'sync',idToken:t,cid:cidX})})).catch(()=>{})};
 function vShops(){
