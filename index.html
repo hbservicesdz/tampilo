@@ -313,7 +313,7 @@ function vCard(sid){
  <div class="card" style="text-align:center"><h2>${L('وري هاد الكود للمحل','Montrez ce code au commerçant')}</h2><div class="qr" data-qr="TP:${cid}"></div><div class="mut" dir="ltr">${fmtPhone(me?.phone)}</div></div>
  <div class="card"><h2>🔢 ${L('كود المحل','Code du commerce')}</h2><div class="mut" style="margin-bottom:8px">${L('صاحب المحل يقولك الكود، تكتبو وتاخذ tampon','Le commerçant vous donne le code : tapez-le pour un tampon')}</div>
  <div class="row2"><input class="inp" id="codeIn" inputmode="numeric" maxlength="4" dir="ltr" placeholder="••••" style="text-align:center;letter-spacing:6px;font-weight:800"><button class="btn" onclick="useCode(this,'${sid}')">${L('أكّد','Valider')}</button></div></div>
- <button class="gbtn" onclick="walletSheet('${sid}')">🟢 ${L('Google Wallet (قريب)','Google Wallet (bientôt)')}</button><div style="height:12px"></div>
+ <button class="gbtn" onclick="walletSheet('${sid}')">🟢 ${L('زيدها لـ Google Wallet','Ajouter à Google Wallet')}</button><div style="height:12px"></div>
  <div class="card"><div class="row"><div><b>${esc(s.name)}</b><div class="mut" dir="ltr">${esc(fmtPhone(s.phone))}</div></div><a class="pill" href="tel:${esc(s.phone)}" style="text-decoration:none">📞 ${L('عيّط','Appeler')}</a></div><div class="mut" style="margin-top:8px">${ruleTxt(s)} · ${c.rewards||0} 🎁 · ${L('دخلت','inscrit')} ${ago(c.joined)}</div></div>`;
 }
 window.useCode=async(b,sid)=>{
@@ -326,12 +326,16 @@ window.useCode=async(b,sid)=>{
   else toast('⚠️',{'bad-code':L('الكود غالط','Code incorrect'),'too-soon':L('استنى شوية، tampon واحد كل 3 سوايع','Un tampon toutes les 3 h'),'full':L('الكارطة كاملة، خوذ الهدية','Carte complète'),'locked':L('حاولت بزاف، استنى 15 دقيقة','Trop d’essais, attendez 15 min'),'shop-closed':L('المحل موقوف','Commerce suspendu')}[r.error]||r.error,'');
  }catch(e){busy(b,false);toast('⚠️',L('ما كانش الإنترنت','Pas de connexion'),'')}
 };
-window.walletSheet=sid=>{const s=shopCache[sid],c=myCards.find(x=>x.sid===sid);
- openSheet(`<div class="grab"></div><h2>${L('Google Wallet: قريب','Google Wallet : bientôt')}</h2>
- <div class="wallet"><div class="gw">🟢 Google Wallet</div><div style="background:${esc(s.color)};border-radius:16px;padding:14px"><div class="row"><b>${esc(s.emoji)} ${esc(s.name)}</b><span style="font-size:12px;opacity:.8">Tampilo</span></div>
- <div style="font-size:30px;font-weight:900;margin-top:10px" dir="ltr">${c.stamps||0} / ${s.goal}</div><div style="font-size:12px;opacity:.8">🎁 ${esc(rw(s))}</div></div></div>
- <div class="mut" style="margin:12px 0">${L('قريب تقدر تزيد الكارطة لـ Google Wallet. دروك تقدر تزيد Tampilo للشاشة الرئيسية تاع التيليفون: ⋮ ثم «Ajouter à l’écran d’accueil».','Bientôt dans Google Wallet. En attendant, ajoutez Tampilo à l’écran d’accueil : ⋮ puis « Ajouter à l’écran d’accueil ».')}</div>
- <button class="btn" onclick="closeSheet()">${L('مليح','OK')}</button>`)};
+window.walletSheet=async sid=>{
+ if(!CFG.pushUrl)return;
+ openSheet(`<div class="grab"></div><h2>🟢 Google Wallet</h2><div class="empty"><i>✦</i>${L('نحضّرو الكارطة…','Préparation de la carte…')}</div>`);
+ try{const r=await fetch(CFG.pushUrl,{method:'POST',body:JSON.stringify({action:'wallet',idToken:await auth.currentUser.getIdToken(),sid})}).then(r=>r.json());
+  if(!r.ok)throw new Error(r.error);
+  openSheet(`<div class="grab"></div><h2>🟢 Google Wallet</h2><div class="mut" style="margin-bottom:12px">${L('الكارطة تدخل للـ Wallet تاع التيليفون، وتتبدّل وحدها كي تزيد tampon.','La carte entre dans votre Wallet et se met à jour à chaque tampon.')}</div>
+  <a class="gbtn" href="${esc(r.url)}" target="_blank" rel="noopener" onclick="setTimeout(closeSheet,500)">🟢 ${L('زيدها لـ Google Wallet','Ajouter à Google Wallet')}</a>`);
+ }catch(e){openSheet(`<div class="grab"></div><h2>🟢 Google Wallet</h2><div class="mut">${e.message==='wallet-not-set'?L('Google Wallet مازال ما تفعّلش في Tampilo.','Google Wallet n’est pas encore activé.'):L('ما قدرناش نحضّرو الكارطة، عاود من بعد.','Impossible pour le moment, réessayez.')}</div><div style="height:12px"></div><button class="btn" onclick="closeSheet()">OK</button>`)}
+};
+const walletSync=cidX=>{if(!CFG.pushUrl||!user)return;user.getIdToken().then(t=>fetch(CFG.pushUrl,{method:'POST',body:JSON.stringify({action:'sync',idToken:t,cid:cidX})})).catch(()=>{})};
 function vShops(){
  if(!allShops.length)loadShops();
  const mine=new Set(myCards.map(c=>c.sid));
@@ -483,7 +487,7 @@ async function addStamps(id,n,phone){
  const add=Math.max(0,Math.min(n,s.goal-(c.stamps||0)));if(!add){cliSheet(id);return toast('🎁',L('الكارطة كاملة','Carte complète'),L('سلّم الهدية','Remettez le cadeau'))}
  await fx.updateDoc(ref,{stamps:fx.increment(add),total:fx.increment(add),last:fx.serverTimestamp()});
  fx.addDoc(fx.collection(fs,`shops/${s.id}/log`),{cid:id,type:'stamp',n:add,via:'shop',ts:fx.serverTimestamp()}).catch(()=>{});
- const now=(c.stamps||0)+add;
+ const now=(c.stamps||0)+add;walletSync(id);
  if(now>=s.goal){confetti();toast('🎁',L('الكارطة كملت!','Carte complète !'),cname(cards[id]||c))}else toast('✓',`+${add} tampon · ${cname(cards[id]||c)}`,`${now}/${s.goal}`);
 }
 /* camera scan */
@@ -505,7 +509,7 @@ window.scanQR=async()=>{
   setTimeout(tick,180)};tick();
 };
 window.scanAmt=async(b,id)=>{const n=Math.floor((+clean($('#stAmt2').value))/shop.perDA);if(n<1)return toast('⚠️',L('المبلغ قليل','Montant insuffisant'),L(`على الأقل ${shop.perDA} دج`,`Minimum ${shop.perDA} DA`));busy(b,true);try{await addStamps(id,n,'');closeSheet()}catch(e){busy(b,false);toast('⚠️',L('ما تزادش','Échec'),err(e))}};
-window.redeem=async id=>{const s=shop;try{await fx.updateDoc(D(`shops/${s.id}/cards/${id}`),{stamps:fx.increment(-s.goal),rewards:fx.increment(1),last:fx.serverTimestamp()});fx.addDoc(fx.collection(fs,`shops/${s.id}/log`),{cid:id,type:'reward',n:0,via:'shop',ts:fx.serverTimestamp()}).catch(()=>{});closeSheet();toast('🎁',L('الهدية تسلّمت','Cadeau remis'),L('الكارطة رجعت 0','Carte remise à 0'))}catch(e){toast('⚠️',L('ما تسجّلش','Échec'),err(e))}};
+window.redeem=async id=>{const s=shop;try{await fx.updateDoc(D(`shops/${s.id}/cards/${id}`),{stamps:fx.increment(-s.goal),rewards:fx.increment(1),last:fx.serverTimestamp()});fx.addDoc(fx.collection(fs,`shops/${s.id}/log`),{cid:id,type:'reward',n:0,via:'shop',ts:fx.serverTimestamp()}).catch(()=>{});walletSync(id);closeSheet();toast('🎁',L('الهدية تسلّمت','Cadeau remis'),L('الكارطة رجعت 0','Carte remise à 0'))}catch(e){toast('⚠️',L('ما تسجّلش','Échec'),err(e))}};
 function vClients(){
  const s=shop,q=cq.trim().toLowerCase(),all=Object.values(cards);
  const cs=all.filter(c=>!q||String(c.phone||'').includes(clean(q)||'§')||String(c.name||'').toLowerCase().includes(q)).sort((a,b)=>(b.stamps||0)-(a.stamps||0)||ms(b.last)-ms(a.last));
