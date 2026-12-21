@@ -151,9 +151,9 @@ const L=(ar,fr)=>lang==='fr'?fr:ar;
 const applyLang=()=>{document.documentElement.lang=lang;document.documentElement.dir=lang==='fr'?'ltr':'rtl'};applyLang();
 window.setLang=l=>{lang=l;try{localStorage.setItem('tampilo_lang',l)}catch(e){}applyLang();render()};
 const MONTHS={ar:['جانفي','فيفري','مارس','أفريل','ماي','جوان','جويلية','أوت','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],fr:['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.']};
-const TYPES=[{k:'cafe',e:'☕',ar:'قهوة',fr:'Café'},{k:'coif',e:'💈',ar:'حلاق',fr:'Coiffeur'},{k:'sup',e:'🛒',ar:'سوبيرات',fr:'Supérette'},{k:'rest',e:'🍔',ar:'مطعم',fr:'Restaurant'},{k:'patis',e:'🧁',ar:'حلويات',fr:'Pâtisserie'},{k:'beauty',e:'💅',ar:'تجميل',fr:'Beauté'},{k:'boul',e:'🥖',ar:'كوشة',fr:'Boulangerie'},{k:'other',e:'🏪',ar:'آخر',fr:'Autre'}];
-const COLORS=['#0d9488','#102a43','#7c3aed','#be123c','#b45309','#15803d','#1d4ed8','#3f3f46'];
-const EMOJI=['☕','💈','🛒','🍔','🧁','💅','🥖','🍕','🧃','👕','📱','🌸','🏪','⭐'];
+const TYPES=[{k:'cafe',e:'☕',ar:'قهوة',fr:'Café'},{k:'coif',e:'💈',ar:'حلاق',fr:'Coiffeur'},{k:'sup',e:'🛒',ar:'سوبيرات',fr:'Supérette'},{k:'rest',e:'🍔',ar:'مطعم',fr:'Restaurant'},{k:'patis',e:'🧁',ar:'حلويات',fr:'Pâtisserie'},{k:'beauty',e:'💅',ar:'تجميل',fr:'Beauté'},{k:'boul',e:'🥖',ar:'كوشة',fr:'Boulangerie'},{k:'parf',e:'🧴',ar:'عطور',fr:'Parfumerie'},{k:'other',e:'🏪',ar:'آخر',fr:'Autre'}];
+const COLORS=['#0d9488','#102a43','#7c3aed','#be123c','#b45309','#15803d','#1d4ed8','#3f3f46','#db2777','#dc2626','#ea580c','#ca8a04','#65a30d','#0891b2','#4338ca','#9d174d','#78350f','#111111'];
+const EMOJI=['☕','💈','🛒','🍔','🧁','💅','🥖','🍕','🧃','👕','📱','🌸','🧴','💐','👟','💍','🍦','🥩','🧸','🔧','🏪','⭐'];
 const tName=k=>{const t=TYPES.find(x=>x.k===k)||TYPES[7];return t[lang]};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=p=>String(p||'').replace(/\D/g,'');
@@ -444,7 +444,9 @@ function designFields(d,v){return`<label class="lbl">${L('اللوغو','Logo')}
  <label class="lbl">${L('الكولور','Couleur')}</label><div class="swatches">${COLORS.map(c=>`<button class="sw ${d.color===c?'on':''}" style="background:${c}" aria-label="${c}" onclick="${v}.color='${c}';saveD('${v}')"></button>`).join('')}</div>
  <label class="lbl">${L('شحال من tampon للهدية؟','Tampons pour le cadeau ?')}</label><div class="seg">${[5,6,8,10,12,15].map(n=>`<button class="${d.goal===n?'on':''}" onclick="${v}.goal=${n};saveD('${v}')">${n}</button>`).join('')}</div>
  <label class="lbl">${L('الهدية','Le cadeau')}</label><input class="inp" value="${esc(d.reward)}" placeholder="${L('مثلاً: قهوة باطل','Ex : un café offert')}" onchange="${v}.reward=this.value.trim();saveD('${v}',1)">
- <label class="lbl">${L('الـ tampon على…','Un tampon pour…')}</label><div class="seg"><button class="${!d.perDA?'on':''}" onclick="${v}.perDA=0;saveD('${v}')">${L('كل زيارة','Chaque visite')}</button>${[200,500,1000,2000].map(n=>`<button class="${d.perDA===n?'on':''}" onclick="${v}.perDA=${n};saveD('${v}')">${n} ${L('دج','DA')}</button>`).join('')}</div>`}
+ <label class="lbl">${L('الـ tampon على…','Un tampon pour…')}</label><div class="seg"><button class="${!d.perDA?'on':''}" onclick="${v}.perDA=0;saveD('${v}')">${L('كل زيارة','Chaque visite')}</button>${[200,500,1000,2000].map(n=>`<button class="${d.perDA===n?'on':''}" onclick="${v}.perDA=${n};saveD('${v}')">${n} ${L('دج','DA')}</button>`).join('')}</div>
+ <div class="row2" style="margin-top:10px;align-items:center"><input class="inp" type="number" inputmode="numeric" min="10" max="100000" dir="ltr" placeholder="${L('ولا اكتب مبلغ آخر','Ou un autre montant')}" value="${d.perDA&&![200,500,1000,2000].includes(d.perDA)?d.perDA:''}" style="${d.perDA&&![200,500,1000,2000].includes(d.perDA)?'border-color:var(--teal);font-weight:800':''}" onchange="setDA(this,'${v}')"><b style="padding:0 8px">${L('دج','DA')}</b></div>`}
+window.setDA=(el,v)=>{const n=Math.round(+el.value);if(!el.value)return;if(!(n>=10&&n<=100000))return toast('⚠️',L('المبلغ بين 10 و 100000 دج','Montant entre 10 et 100 000 DA'),'');(v==='draft'?draft:window.edit).perDA=n;saveD(v)};
 window.saveContacts=async b=>{const phone=clean($('#ctPhone').value),wa=clean($('#ctWa').value),tiktok=handle($('#ctTk').value),insta=handle($('#ctIg').value);
  if(!/^0\d{8,9}$/.test(phone))return toast('⚠️',L('النيميرو ماشي صحيح','Numéro invalide'),'');
  if(wa&&!validPhone(wa))return toast('⚠️',L('نيميرو الواتساب ماشي صحيح','Numéro WhatsApp invalide'),'');
