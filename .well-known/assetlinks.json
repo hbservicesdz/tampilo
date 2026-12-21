@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.hbservicesdz.tampilo",
+      "sha256_cert_fingerprints": [
+        "4A:8D:C3:B4:BE:27:33:43:6A:F5:EA:33:A2:AA:8B:1A:0B:8F:84:4A:3D:65:33:63:0D:64:3E:79:0F:49:5F:4D"
+      ]
+    }
+  }
+]
