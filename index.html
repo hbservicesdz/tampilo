@@ -121,6 +121,8 @@ h2{font-size:17px;margin:0 0 10px}h3{margin:0}
 .confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall 1.6s linear forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
 
+.sbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.sbtn{flex:1 1 30%;text-align:center;padding:10px 8px;border-radius:12px;font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap}
+
 .brand small{display:block;font-size:11px;font-weight:600;opacity:.7;letter-spacing:0;margin-top:-4px}
 .hero:disabled{cursor:not-allowed}
 </style>
@@ -174,6 +176,8 @@ let tab={shop:'home',cli:'cards'},route=null,draft=null,unsubs=[],gen=0;
 let cid=null,me=null,myCards=[],shopCache={},inbox=[],allShops=[];
 // shop
 let shop=null,shopPriv=null,cards={},logs=[],msgs=[],isAdmin=false,adminShops=[];
+const PKG='io.github.hbservicesdz.tampilo';try{if(document.referrer.startsWith('android-app://'+PKG))localStorage.tp_app='1'}catch(e){}
+const IN_APP=(()=>{try{return localStorage.tp_app==='1'&&/Android/i.test(navigator.userAgent)}catch(e){return false}})();
 const hash=location.hash.match(/^#join-([A-Za-z0-9]{6,64})/);if(hash){route={v:'join',id:hash[1]};mode='cli'}
 
 /* ---------- shell ---------- */
@@ -296,12 +300,19 @@ function vJoin(sid){
 }
 function vCards(){
  const cs=[...myCards].sort((a,b)=>ms(b.last)-ms(a.last));
- let h=`<div class="card"><div class="row"><h2 style="margin:0">💳 ${L('كارطاتي','Mes cartes')}</h2><span class="pill">${cs.length}</span></div><div class="mut">${L('سلام','Bonjour')} ${esc(me?.name)} 👋</div>${notifBtn()}</div>`;
+ let h=`<div class="card"><div class="row"><h2 style="margin:0">💳 ${L('كارطاتي','Mes cartes')}</h2><span class="pill">${cs.length}</span></div><div class="mut">${L('سلام','Bonjour')} ${esc(me?.name)} 👋</div>${notifBtn()}${geoBtn()}</div>`;
  if(!cs.length)h+=`<div class="card empty"><i>📭</i>${L('مازال ما عندك حتى كارطة. سكاني QR تاع محل.','Aucune carte. Scannez le QR d’un commerce.')}<div style="height:10px"></div><button class="btn" onclick="setTab('shops')">🏪 ${L('المحلات','Commerces')}</button></div>`;
  cs.forEach(c=>{const s=shopCache[c.sid];if(!s)return;const goal=s.goal||8,left=goal-(c.stamps||0);
   h+=`<button class="mini" style="background:${grad(s.color)}" onclick="go({v:'card',id:'${c.sid}'})"><div class="lg">${esc(s.emoji)}</div><div class="grow"><div class="row"><b>${esc(s.name)}</b><b dir="ltr">${c.stamps||0}/${goal}</b></div><div style="font-size:12px;opacity:.85">${left<=0?L('🎁 الهدية واجدة!','🎁 Cadeau prêt !'):L(`باقيلك ${left} · ${rw(s)}`,`Encore ${left} · ${rw(s)}`)}</div><div class="bar"><i style="width:${Math.min(100,(c.stamps||0)/goal*100)}%"></i></div></div></button>`});
  return h;
 }
+function geoBtn(){if(!IN_APP||!me)return'';let on=false;try{on=localStorage.tp_geo==='1'}catch(e){}
+ return on?`<button class="btn sec" style="margin-top:10px;font-size:13px" onclick="geoOn(this)">📍 ${L('التنبيه كي تكون قريب (200 م) مفعّل · عاود','Alerte à 200 m activée · Actualiser')}</button>`
+ :`<button class="btn sec" style="margin-top:10px" onclick="geoOn(this)">📍 ${L('نبّهني كي نفوت قريب من محل (200 م)','M’alerter près d’un commerce (200 m)')}</button>`}
+window.geoOn=async b=>{busy(b,true);try{let k=me.geo;if(!k){const a=new Uint8Array(18);crypto.getRandomValues(a);k=Array.from(a,x=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[x%62]).join('');await fx.updateDoc(D('customers/'+cid),{geo:k});me.geo=k}
+ try{localStorage.tp_geo='1'}catch(e){}busy(b,false);
+ location.href=`intent://geo?c=${encodeURIComponent(cid)}&k=${k}&u=${encodeURIComponent(CFG.pushUrl)}#Intent;scheme=tampilo;package=${PKG};end`}
+ catch(e){busy(b,false);toast('⚠️',L('ما خدمتش','Échec'),err(e))}};
 function notifBtn(){if(!('Notification' in window)||Notification.permission==='granted'||!CFG.vapidKey)return'';return`<button class="btn sec" style="margin-top:10px" onclick="askNotif(true)">🔔 ${L('فعّل الإشعارات (العروض والهدايا)','Activer les notifications')}</button>`}
 function vCard(sid){
  const s=shopCache[sid],c=myCards.find(x=>x.sid===sid);
@@ -314,8 +325,15 @@ function vCard(sid){
  <div class="card"><h2>🔢 ${L('كود المحل','Code du commerce')}</h2><div class="mut" style="margin-bottom:8px">${L('صاحب المحل يقولك الكود، تكتبو وتاخذ tampon','Le commerçant vous donne le code : tapez-le pour un tampon')}</div>
  <div class="row2"><input class="inp" id="codeIn" inputmode="numeric" maxlength="4" dir="ltr" placeholder="••••" style="text-align:center;letter-spacing:6px;font-weight:800"><button class="btn" onclick="useCode(this,'${sid}')">${L('أكّد','Valider')}</button></div></div>
  <button class="gbtn" onclick="walletSheet('${sid}')">🟢 ${L('زيدها لـ Google Wallet','Ajouter à Google Wallet')}</button><div style="height:12px"></div>
- <div class="card"><div class="row"><div><b>${esc(s.name)}</b><div class="mut" dir="ltr">${esc(fmtPhone(s.phone))}</div></div><a class="pill" href="tel:${esc(s.phone)}" style="text-decoration:none">📞 ${L('عيّط','Appeler')}</a></div><div class="mut" style="margin-top:8px">${ruleTxt(s)} · ${c.rewards||0} 🎁 · ${L('دخلت','inscrit')} ${ago(c.joined)}</div></div>`;
+ <div class="card"><div class="row"><div><b>${esc(s.name)}</b><div class="mut" dir="ltr">${esc(fmtPhone(s.phone))}</div></div><a class="pill" href="tel:${esc(s.phone)}" style="text-decoration:none">📞 ${L('عيّط','Appeler')}</a></div>${socialBtns(s)}<div class="mut" style="margin-top:8px">${ruleTxt(s)} · ${c.rewards||0} 🎁 · ${L('دخلت','inscrit')} ${ago(c.joined)}</div></div>`;
 }
+const waNum=p=>{p=String(p||'').replace(/\D/g,'');if(!p)return'';if(p.startsWith('00'))p=p.slice(2);if(p.startsWith('0'))p='213'+p.slice(1);return p};
+const handle=h=>String(h||'').trim().replace(/^https?:\/\/(www\.)?(tiktok|instagram)\.com\/@?/i,'').replace(/^@/,'').replace(/[/?#].*$/,'').replace(/[^A-Za-z0-9._]/g,'').slice(0,40);
+function socialBtns(s){const b=[];
+ if(s.wa)b.push(`<a class="sbtn" style="background:#25d366;color:#05351a" target="_blank" rel="noopener" href="https://wa.me/${waNum(s.wa)}">💬 WhatsApp</a>`);
+ if(s.tiktok)b.push(`<a class="sbtn" style="background:#111;color:#fff" target="_blank" rel="noopener" href="https://www.tiktok.com/@${esc(s.tiktok)}">🎵 TikTok</a>`);
+ if(s.insta)b.push(`<a class="sbtn" style="background:linear-gradient(45deg,#f9a825,#e91e63,#7b1fa2);color:#fff" target="_blank" rel="noopener" href="https://www.instagram.com/${esc(s.insta)}">📸 Instagram</a>`);
+ return b.length?`<div class="sbtns">${b.join('')}</div>`:''}
 window.useCode=async(b,sid)=>{
  const code=clean($('#codeIn').value);if(code.length!==4)return toast('⚠️',L('الكود 4 أرقام','Code à 4 chiffres'),'');
  if(!CFG.pushUrl)return toast('⏳',L('قريب','Bientôt'),L('الكود مازال ما تفعّلش','Le code n’est pas encore activé'));
@@ -427,6 +445,10 @@ function designFields(d,v){return`<label class="lbl">${L('اللوغو','Logo')}
  <label class="lbl">${L('شحال من tampon للهدية؟','Tampons pour le cadeau ?')}</label><div class="seg">${[5,6,8,10,12,15].map(n=>`<button class="${d.goal===n?'on':''}" onclick="${v}.goal=${n};saveD('${v}')">${n}</button>`).join('')}</div>
  <label class="lbl">${L('الهدية','Le cadeau')}</label><input class="inp" value="${esc(d.reward)}" placeholder="${L('مثلاً: قهوة باطل','Ex : un café offert')}" onchange="${v}.reward=this.value.trim();saveD('${v}',1)">
  <label class="lbl">${L('الـ tampon على…','Un tampon pour…')}</label><div class="seg"><button class="${!d.perDA?'on':''}" onclick="${v}.perDA=0;saveD('${v}')">${L('كل زيارة','Chaque visite')}</button>${[200,500,1000,2000].map(n=>`<button class="${d.perDA===n?'on':''}" onclick="${v}.perDA=${n};saveD('${v}')">${n} ${L('دج','DA')}</button>`).join('')}</div>`}
+window.saveContacts=async b=>{const phone=clean($('#ctPhone').value),wa=clean($('#ctWa').value),tiktok=handle($('#ctTk').value),insta=handle($('#ctIg').value);
+ if(!/^0\d{8,9}$/.test(phone))return toast('⚠️',L('النيميرو ماشي صحيح','Numéro invalide'),'');
+ if(wa&&!validPhone(wa))return toast('⚠️',L('نيميرو الواتساب ماشي صحيح','Numéro WhatsApp invalide'),'');
+ busy(b,true);try{await fx.updateDoc(D('shops/'+user.uid),{phone,wa,tiktok,insta});busy(b,false);toast('✓',L('تحفظ','Enregistré'),'')}catch(e){busy(b,false);toast('⚠️',L('ما تحفظش','Échec'),err(e))}};
 window.saveD=async(v,quiet)=>{if(v==='draft'){render();return}
  const s=window.edit;try{await fx.updateDoc(D('shops/'+user.uid),{emoji:s.emoji,color:s.color,goal:s.goal,reward:s.reward||shop.reward,perDA:s.perDA});if(!quiet)toast('✓',L('تحفظ','Enregistré'),'')}catch(e){toast('⚠️',L('ما تحفظش','Échec'),err(e))}};
 window.sNext=()=>{if(draft.name.trim().length<2)return toast('⚠️',L('كتب اسم المحل','Nom du commerce'),'');if(!validPhone(clean(draft.phone)))return toast('⚠️',L('النيميرو ماشي صحيح','Numéro invalide'),'');draft.step=2;render();scrollTo(0,0)};
@@ -552,10 +574,23 @@ function vSettings(){
  <div class="mut" style="margin-top:8px;word-break:break-all" dir="ltr">${esc(joinUrl(s.id))}</div></div>
  <div class="card"><h2>🔢 ${L('كود المحل','Code du commerce')}</h2><div class="mut">${L('قولو للزبون باش يزيد tampon وحدو من التيليفون. بدّلو كل يوم ولّا كل سمانة.','Donnez-le au client pour qu’il ajoute un tampon. Changez-le souvent.')}</div>
   <div class="row" style="margin-top:10px"><span class="big" dir="ltr">${esc(shopPriv?.code||'····')}</span><button class="pill" onclick="newCode()">🔄 ${L('بدّلو','Changer')}</button></div></div>
+ <div class="card"><h2>📍 ${L('موقع المحل','Position du commerce')}</h2><div class="mut">${L('الزبائن اللي عندهم التطبيق يوصلهم إشعار كي يفوتو قريب (200 م). دير هاد الخطوة وانت <b>في المحل</b>.','Les clients avec l’application reçoivent une alerte à 200 m. Faites-le <b>dans le commerce</b>.')}</div>
+ <div style="margin:10px 0" dir="ltr">${s.lat?`✅ ${(+s.lat).toFixed(5)}, ${(+s.lng).toFixed(5)} · <a style="color:var(--t);font-weight:700" target="_blank" href="https://maps.google.com/?q=${s.lat},${s.lng}">Maps</a>`:`<span class="mut">${L('مازال ما تحطش','Pas encore définie')}</span>`}</div>
+ <button class="btn sec" onclick="setPos(this)">📍 ${L('حط الموقع تاعي دروك','Utiliser ma position actuelle')}</button></div>
+ <div class="card"><h2>📇 ${L('الكوردوني تاع المحل','Contacts du commerce')}</h2><div class="mut">${L('يبانو للزبائن في الكارطة تاعهم.','Affichés aux clients sur leur carte.')}</div>
+ <label class="lbl">📞 ${L('نيميرو التيليفون','Téléphone')}</label><input class="inp" id="ctPhone" dir="ltr" inputmode="tel" value="${esc(s.phone||'')}" placeholder="0560 00 00 00">
+ <label class="lbl">💬 WhatsApp</label><input class="inp" id="ctWa" dir="ltr" inputmode="tel" value="${esc(s.wa||'')}" placeholder="0560 00 00 00">
+ <label class="lbl">🎵 TikTok</label><input class="inp" id="ctTk" dir="ltr" value="${esc(s.tiktok?'@'+s.tiktok:'')}" placeholder="@nom_du_compte">
+ <label class="lbl">📸 Instagram</label><input class="inp" id="ctIg" dir="ltr" value="${esc(s.insta?'@'+s.insta:'')}" placeholder="@nom_du_compte">
+ <button class="btn" style="margin-top:12px" onclick="saveContacts(this)">💾 ${L('سجّل','Enregistrer')}</button></div>
  <div class="card"><h2>🎨 ${L('الكارطة','La carte')}</h2>${cardHTML(s,Math.min(3,s.goal))}${designFields(window.edit,'edit')}</div>
  <div class="card"><h2>📅 ${L('الاشتراك','Abonnement')}</h2><div>${left>0?L(`باقي <b>${left}</b> يوم`,`<b>${left}</b> jours restants`):L('كمل','Terminé')}</div><a class="btn sec" style="margin-top:10px" href="https://wa.me/213560686346?text=${encodeURIComponent('Tampilo: '+s.name+' ('+user.email+')')}">WhatsApp HB Services</a></div>
  <div class="card"><div class="mut" style="margin-bottom:8px" dir="ltr">${esc(user.email)}</div><button class="btn sec" onclick="logout()">🔒 ${L('خرج','Se déconnecter')}</button></div>`;
 }
+window.setPos=b=>{if(!navigator.geolocation)return toast('⚠️','GPS','');busy(b,true);
+ navigator.geolocation.getCurrentPosition(async p=>{const {latitude:lat,longitude:lng,accuracy:a}=p.coords;
+  try{await fx.updateDoc(D('shops/'+user.uid),{lat,lng});busy(b,false);toast('📍',L('الموقع تحفظ','Position enregistrée'),L(`الدقة ±${Math.round(a)} م`,`Précision ±${Math.round(a)} m`))}catch(e){busy(b,false);toast('⚠️','',err(e))}},
+  e=>{busy(b,false);toast('⚠️',L('ما قدرناش نجيبو الموقع','Position indisponible'),L('شعّل الـ GPS وسمح بالموقع','Activez le GPS et autorisez la localisation'))},{enableHighAccuracy:true,timeout:20000,maximumAge:0})};
 window.newCode=async()=>{try{await fx.setDoc(D(`shops/${shop.id}/private/config`),{code:String(1000+Math.floor(Math.random()*9000))});toast('🔄',L('الكود تبدّل','Code changé'),'')}catch(e){toast('⚠️','',err(e))}};
 window.poster=async b=>{busy(b,true);try{await loadQR();const s=shop,W=1240,H=1754,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,s.color);g.addColorStop(1,shade(s.color));x.fillStyle=g;x.fillRect(0,0,W,H);
