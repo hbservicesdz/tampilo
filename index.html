@@ -368,13 +368,20 @@ function watchInbox(){const key=myCards.map(c=>c.sid).sort().join(',');if(key===
  myCards.forEach(c=>{inboxUn.push(fx.onSnapshot(fx.query(fx.collection(fs,`shops/${c.sid}/msgs`),fx.orderBy('at','desc'),fx.limit(8)),s=>{per[c.sid]=s.docs.map(d=>({sid:c.sid,...d.data()})).filter(m=>m.to==='all'||ms(m.at)>ms(c.joined));inbox=Object.values(per).flat().sort((a,b)=>ms(b.at)-ms(a.at));render()},()=>{}))})}
 /* push */
 window.askNotif=async(loud)=>{
- try{if(!CFG.vapidKey||!('serviceWorker' in navigator)||!('Notification' in window))return;
-  if(Notification.permission==='default'){if(!loud&&loud!==undefined)return;const p=await Notification.requestPermission();if(p!=='granted')return}
-  if(Notification.permission!=='granted')return;
-  mx=mx||await G('messaging');if(!(await mx.isSupported()))return;const m=mx.getMessaging(app);
-  const reg=await navigator.serviceWorker.ready;const t=await mx.getToken(m,{vapidKey:CFG.vapidKey,serviceWorkerRegistration:reg});
-  if(t&&me&&me.token!==t)await fx.updateDoc(D('customers/'+cid),{token:t});if(loud)toast('🔔',L('الإشعارات تفعّلت','Notifications activées'),'');render();
- }catch(e){if(loud)toast('⚠️',L('ما قدرناش نفعّلو الإشعارات','Impossible d’activer'),'')}
+ const say=(t,d)=>{if(loud)openSheet(`<div class="grab"></div><h2>🔔 ${L('الإشعارات','Notifications')}</h2><div class="mut">${t}</div>${d?`<div style="font-size:11px;margin-top:8px;word-break:break-all" dir="ltr">${esc(d)}</div>`:''}<button class="btn" style="margin-top:14px" onclick="closeSheet()">OK</button>`)};
+ try{
+  if(!('Notification' in window)||!('serviceWorker' in navigator))return say(L('هاد التيليفون/المتصفح ما يدعمش الإشعارات. جرّب Chrome.','Ce navigateur ne gère pas les notifications. Essayez Chrome.'));
+  if(!CFG.vapidKey)return say('VAPID manquant');
+  if(Notification.permission==='denied')return say(L('الإشعارات مبلوكية. روح لـ Paramètres → Applications → Tampilo → Notifications → فعّلهم، ومن بعد عاود.','Notifications bloquées. Allez dans Paramètres → Applications → Tampilo → Notifications → Autoriser, puis réessayez.'));
+  if(Notification.permission==='default'){if(!loud&&loud!==undefined)return;const p=await Notification.requestPermission();if(p!=='granted')return say(L('ما قبلتش الإشعارات. عاود وقبل «Autoriser».','Permission refusée. Réessayez et choisissez « Autoriser ».'))}
+  mx=mx||await G('messaging');if(!(await mx.isSupported()))return say(L('Firebase Messaging ما يمشيش في هاد المتصفح.','Firebase Messaging non supporté ici.'));
+  const m=mx.getMessaging(app);
+  let reg=await navigator.serviceWorker.getRegistration('./');if(!reg)reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  const t=await mx.getToken(m,{vapidKey:CFG.vapidKey,serviceWorkerRegistration:reg});
+  if(!t)return say(L('ما جاش token.','Aucun token reçu.'));
+  if(me&&me.token!==t){await fx.updateDoc(D('customers/'+cid),{token:t});me.token=t}
+  if(loud)toast('🔔',L('الإشعارات تفعّلت','Notifications activées'),'');render();
+ }catch(e){say(L('ما قدرناش نفعّلو الإشعارات.','Impossible d’activer les notifications.'),(e&&(e.code||''))+' '+(e&&e.message||e))}
 };
 
 /* ================= SHOP ================= */
